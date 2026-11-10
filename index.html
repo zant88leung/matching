@@ -56,7 +56,7 @@
         #normal { background-color: #2196f3; color: white; border: none; }
         #hard { background-color: #ff9800; color: white; border: none; }
         #super_hard { background-color: #f44336; color: white; border: none; }
-        #expert { background-color: #9c27b0; color: white; border: none; } /* 🌟 新增 Level 5 的紫色按鈕 🌟 */
+        #expert { background-color: #9c27b0; color: white; border: none; }
         
         .action-btn { background-color: #ffffff; border: 1px solid #ccc; color: #333; }
         
@@ -171,17 +171,14 @@
         <h1>記憶遊戲</h1>
     </div>
     
-    <!-- 控制按鈕 -->
     <div class="controls-container">
-        <!-- 難度群組 -->
         <div class="control-group">
             <button class="btn" id="easy">Level 1</button>
             <button class="btn" id="normal">Level 2</button>
             <button class="btn" id="hard">Level 3</button>
             <button class="btn" id="super_hard">Level 4</button>
-            <button class="btn" id="expert">Level 5</button> <!-- 🌟 新增 Level 5 -->
+            <button class="btn" id="expert">Level 5</button>
         </div>
-        <!-- 操作群組 -->
         <div class="control-group">
             <button class="btn action-btn" id="reset">重置洗牌</button>
             
@@ -202,7 +199,6 @@
         <div id="x-axis-labels"></div>
         <div id="y-axis-labels"></div>
         <div id="difficulty">
-            <!-- 🌟 擴充至 50 張卡片 (25對) 以支援 10x5 🌟 -->
             <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/001.gif" alt="card01" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
             <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/001.gif" alt="card01" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
             <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/002.gif" alt="card02" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
@@ -257,7 +253,6 @@
     </div>
 
     <script>
-        // Web Audio API：生成正確提示音效
         let audioCtx;
         function playSuccessSound() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -282,16 +277,52 @@
             oscillator.stop(audioCtx.currentTime + 0.5);
         }
 
-        // 遊戲邏輯與特效
+        function playVictorySound() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const notes = [
+                { freq: 523.25, time: 0, duration: 0.15 },    // C5
+                { freq: 659.25, time: 0.15, duration: 0.15 }, // E5
+                { freq: 783.99, time: 0.3, duration: 0.15 },  // G5
+                { freq: 1046.50, time: 0.45, duration: 0.15 },// C6
+                { freq: 783.99, time: 0.6, duration: 0.15 },  // G5
+                { freq: 1046.50, time: 0.75, duration: 0.15 },// C6
+                { freq: 1318.51, time: 0.9, duration: 0.15 }, // E6
+                { freq: 1567.98, time: 1.05, duration: 2.0 }, // G6 (超長結尾，持續 2 秒)
+            ];
+
+            notes.forEach(note => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'triangle'; 
+                osc.frequency.setValueAtTime(note.freq, audioCtx.currentTime + note.time);
+
+                gain.gain.setValueAtTime(0, audioCtx.currentTime + note.time);
+                gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + note.time + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + note.time + note.duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(audioCtx.currentTime + note.time);
+                osc.stop(audioCtx.currentTime + note.time + note.duration + 0.1);
+            });
+        }
+
         let currentCols = 6;
         let currentRows = 2;
         let hasFlippedCard = false;
         let lockBoard = false;
         let firstCard, secondCard;
         let matchedPairs = 0; 
+        
+        // 🌟 新增：用來記錄遊戲是否已結束，避免倒數第二對卡片的隱藏計時器干擾
+        let gameEnded = false; 
 
         function flipCard() {
-            if (lockBoard) return;
+            if (lockBoard || gameEnded) return; // 🌟 遊戲結束後不允許翻牌
             if (this === firstCard) return;
 
             this.classList.add('flip');
@@ -311,13 +342,10 @@
             isMatch ? disableCards() : unflipCards();
         }
 
-        // 配對成功：發光、音效、延遲移走，並檢查是否遊戲結束
         function disableCards() {
             firstCard.removeEventListener('click', flipCard);
             secondCard.removeEventListener('click', flipCard);
             
-            playSuccessSound();
-
             firstCard.classList.add('matched');
             secondCard.classList.add('matched');
 
@@ -326,30 +354,41 @@
             
             matchedPairs++;
 
-            // 留長些時間(2秒)，然後隱藏(移走)
-            setTimeout(() => {
-                card1.classList.add('hidden-card');
-                card2.classList.add('hidden-card');
-                
-                // 檢查是否所有卡片都已配對
-                if (matchedPairs === (currentCols * currentRows) / 2) {
+            const isGameOver = matchedPairs === (currentCols * currentRows) / 2;
+
+            if (isGameOver) {
+                gameEnded = true; // 🌟 標記遊戲已結束
+                playVictorySound();
+                setTimeout(() => {
+                    const activeCards = document.querySelectorAll('.card-container:not(.none) .memory-card');
+                    activeCards.forEach(card => {
+                        card.classList.remove('hidden-card');
+                        card.classList.add('flip');           
+                        card.classList.add('matched');        
+                    });
                     setTimeout(() => {
                         setupGame(currentCols, currentRows);
-                    }, 800);
-                }
-            }, 2000);
-
+                    }, 3000);
+                }, 500); 
+            } else {
+                playSuccessSound();
+                setTimeout(() => {
+                    // 🌟 如果遊戲已經結束，就不執行這個隱藏動作，避免倒數第二對卡片在勝利動畫時消失
+                    if (gameEnded) return; 
+                    card1.classList.add('hidden-card');
+                    card2.classList.add('hidden-card');
+                }, 2000);
+            }
             resetBoard();
         }
 
-        // 配對失敗：蓋回去
         function unflipCards() {
             lockBoard = true;
             setTimeout(() => {
                 firstCard.classList.remove('flip');
                 secondCard.classList.remove('flip');
                 resetBoard();
-            }, 2000);
+            }, 700); 
         }
 
         function resetBoard() {
@@ -357,11 +396,11 @@
             [firstCard, secondCard] = [null, null];
         }
 
-        // 遊戲初始化
         function setupGame(columns, rows) {
             currentCols = columns;
             currentRows = rows;
             matchedPairs = 0;
+            gameEnded = false; // 🌟 重置遊戲狀態
             
             const xAxis = document.getElementById('x-axis-labels');
             const yAxis = document.getElementById('y-axis-labels');
@@ -398,7 +437,6 @@
                 }
             });
 
-            // 洗牌
             activeContainers.forEach(container => {
                 let randomPos = Math.floor(Math.random() * activeContainers.length);
                 container.style.order = randomPos;
@@ -407,25 +445,20 @@
             resetBoard();
         }
 
-        // 綁定難度 🌟 新增 Level 5 (10x5)
         document.getElementById('easy').addEventListener('click', () => setupGame(6, 2));      
         document.getElementById('normal').addEventListener('click', () => setupGame(6, 3));    
         document.getElementById('hard').addEventListener('click', () => setupGame(8, 3));      
         document.getElementById('super_hard').addEventListener('click', () => setupGame(8, 4)); 
         document.getElementById('expert').addEventListener('click', () => setupGame(10, 5)); 
 
-        // 輔助功能
         document.getElementById('reset').addEventListener('click', () => setupGame(currentCols, currentRows));
 
         document.getElementById('look').addEventListener('click', () => {
-            if (lockBoard) return;
+            if (lockBoard || gameEnded) return; // 🌟 遊戲結束時不允許使用看一看
             const activeCards = document.querySelectorAll('.card-container:not(.none) .memory-card:not(.hidden-card)');
-            
             const peekSpeed = parseInt(document.getElementById('look-speed').value, 10);
-            
             activeCards.forEach(card => card.classList.add('flip'));
             lockBoard = true;
-            
             setTimeout(() => {
                 activeCards.forEach(card => {
                     if (!card.classList.contains('matched')) {
@@ -446,7 +479,6 @@
             }
         });
 
-        // 預設難度
         window.addEventListener('load', () => setupGame(6, 2));
     </script>
 </body>
