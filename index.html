@@ -147,6 +147,13 @@
             border: none;
         }
 
+        /* 看一看按鈕：清楚醒目的紅色字 */
+        #look {
+            color: #d32f2f;
+            font-weight: 800;
+            border-color: #e57373;
+        }
+
         .combo-btn-container {
             display: flex;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
@@ -161,13 +168,14 @@
 
         .speed-select {
             background-color: #ffffff;
-            border: 1px solid #ccc;
+            border: 1px solid #e57373;
             border-left: none;
             border-top-right-radius: 6px;
             border-bottom-right-radius: 6px;
             padding: 0 8px;
             font-size: 13px;
-            color: #333;
+            color: #d32f2f;
+            font-weight: bold;
             outline: none;
             cursor: pointer;
         }
@@ -379,7 +387,6 @@
                         <option value="4000">慢(4秒)</option>
                     </select>
                 </div>
-                <button class="btn" id="fullscreen_btn">全螢幕</button>
             </div>
         </div>
 
@@ -541,6 +548,18 @@
             gameScreen.style.display = 'flex';
             document.body.classList.add('in-game');
             setupGame(columns, rows, levelName);
+
+            // 自動嘗試開啟全螢幕並鎖定橫向（若裝置不支援如 iPhone 會靜默略過）
+            const docEl = document.documentElement;
+            const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+            if (!document.fullscreenElement && reqFs) {
+                Promise.resolve(reqFs.call(docEl)).then(() => {
+                    if (screen.orientation && screen.orientation.lock) {
+                        screen.orientation.lock('landscape').catch(() => {});
+                    }
+                    setTimeout(fitBoardToScreen, 150);
+                }).catch(() => {});
+            }
         }
 
         function backToHome() {
@@ -548,6 +567,11 @@
             homeScreen.style.display = 'flex';
             document.body.classList.remove('in-game');
             resetBoard();
+
+            // 返回主頁時自動退出全螢幕
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
         }
 
         function flipCard() {
@@ -699,24 +723,12 @@
             }, peekSpeed);
         });
 
-        document.getElementById('fullscreen_btn').addEventListener('click', async () => {
-            if (!document.fullscreenElement) {
-                try {
-                    await document.documentElement.requestFullscreen();
-                    if (screen.orientation && screen.orientation.lock) {
-                        screen.orientation.lock('landscape').catch(() => {});
-                    }
-                } catch (err) {
-                    alert(`開啟全螢幕失敗: ${err.message}`);
-                }
-            } else {
-                if (document.exitFullscreen) document.exitFullscreen();
-            }
-        });
-
-        // 視窗縮放或手機旋轉時重新計算卡片大小
+        // 視窗縮放、手機旋轉或進出全螢幕時重新計算卡片大小
         window.addEventListener('resize', fitBoardToScreen);
         window.addEventListener('orientationchange', () => {
+            setTimeout(fitBoardToScreen, 150);
+        });
+        document.addEventListener('fullscreenchange', () => {
             setTimeout(fitBoardToScreen, 150);
         });
     </script>
