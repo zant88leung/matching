@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="zh_TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>記憶遊戲</title>
+    <style>
+        /* 基礎樣式重置 */
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: sans-serif;
+            background-color: #eff3f6;
+        }
+
+        /* 標題與按鈕區塊置中 */
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .header h1 {
+            margin: 0 0 10px 0;
+        }
+
+        /* 計時器與狀態列 */
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            flex-wrap: wrap;
+        }
+        .status-badge {
+            background: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+        }
+        #timer-display {
+            color: #e53935;
+            font-variant-numeric: tabular-nums;
+        }
+        /* 練習模式提示標籤 */
+        .practice-badge {
+            background: #fff3e0;
+            color: #e65100;
+            border: 1px solid #ffb74d;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 15px;
+            display: none;
+        }
+        .practice-badge.show {
+            display: inline-block;
+        }
+
+        /* 控制列整合到上方 */
+        .controls-container {
+            display: flex;
+            flex-direction: row; 
+            justify-content: center; 
+            align-items: center;
+            gap: 20px; 
+            margin-bottom: 20px;
+            flex-wrap: wrap; 
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 8px; 
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 按鈕樣式 */
+        .btn {
+            padding: 10px 18px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.1s;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        #easy { background-color: #4caf50; color: white; border: none; }
+        #normal { background-color: #2196f3; color: white; border: none; }
+        #hard { background-color: #ff9800; color: white; border: none; }
+        #super_hard { background-color: #f44336; color: white; border: none; }
+        #expert { background-color: #9c27b0; color: white; border: none; }
+        
+        .action-btn { background-color: #ffffff; border: 1px solid #ccc; color: #333; }
+        .rank-btn { background-color: #fff8e1; border: 1px solid #ffb300; color: #e65100; }
+        
+        /* 看一看按鈕與下拉選單的組合樣式 */
+        .combo-btn-container {
+            display: flex;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-radius: 5px;
+        }
+        .combo-btn-container .btn {
+            box-shadow: none;
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+        .btn-subtext {
+            font-size: 12px;
+            color: #e65100;
+            font-weight: normal;
+            margin-left: 3px;
+        }
+        .speed-select {
+            background-color: #ffffff;
+            border: 1px solid #ccc;
+            border-left: none; 
+            border-top-right-radius: 5px;
+            border-bottom-right-radius: 5px;
+            padding: 0 10px;
+            font-size: 14px;
+            color: #333;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* 網格對齊系統 */
+        .game-coordinate-wrapper {
+            display: grid;
+            grid-template-columns: 40px 1fr; 
+            grid-template-rows: auto 1fr;
+            gap: 10px;
+            width: 95vw;
+            max-width: 1200px;
+            margin: 0 auto;
+            user-select: none;
+        }
+
+        #x-axis-labels { grid-column: 2; grid-row: 1; display: grid; gap: 10px; }
+        #y-axis-labels { grid-column: 1; grid-row: 2; display: grid; gap: 10px; }
+        #difficulty { grid-column: 2; grid-row: 2; display: grid; gap: 10px; }
+
+        .axis-text {
+            font-size: clamp(1.2rem, 2.5vw, 2.5rem);
+            font-weight: bold;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-container {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            position: relative;
+        }
+
+        /* 卡片 3D 翻轉動畫特效 */
+        .memory-card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.5s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .memory-card.flip {
+            transform: rotateY(180deg);
+        }
+
+        /* 配對成功時的發光特效 */
+        .memory-card.matched .front-face {
+            box-shadow: 0 0 20px 8px rgba(255, 215, 0, 0.8) !important; 
+            border: 3px solid gold;
+        }
+
+        /* 移走(漸隱)卡片的特效 */
+        .memory-card.hidden-card {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease-out, visibility 0.5s ease-out; 
+        }
+
+        .front-face, 
+        .back-face {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            position: absolute;
+            top: 0; 
+            left: 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            backface-visibility: hidden; 
+            background-color: white;
+            box-sizing: border-box;
+        }
+
+        .front-face {
+            transform: rotateY(180deg);
+        }
+
+        .none {
+            display: none !important;
+        }
+
+        /* 彈窗通用樣式（過關結算 & 每日龍虎榜） */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.65);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-box {
+            background: white;
+            padding: 24px 28px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            max-width: 92vw;
+            width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.92);
+            transition: transform 0.25s ease;
+        }
+        .modal-overlay.show .modal-box {
+            transform: scale(1);
+        }
+        .modal-title {
+            font-size: 26px;
+            font-weight: bold;
+            color: #2e7d32;
+            margin: 0 0 12px 0;
+        }
+        .modal-stats {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 16px;
+            font-size: 17px;
+            line-height: 1.7;
+            color: #333;
+        }
+        .highlight-time {
+            font-size: 26px;
+            font-weight: bold;
+            color: #e53935;
+        }
+        .peek-warning {
+            font-size: 13px;
+            color: #ef6c00;
+            margin-top: 4px;
+        }
+
+        /* 登錄名字區塊 */
+        .record-form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            justify-content: center;
+        }
+        .record-input {
+            padding: 8px 12px;
+            font-size: 16px;
+            border: 2px solid #ffb300;
+            border-radius: 8px;
+            width: 160px;
+            outline: none;
+        }
+        .save-rank-btn {
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-size: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .save-rank-btn:disabled {
+            background-color: #ccc;
+            cursor: default;
+        }
+
+        /* 彈窗底部按鈕列 */
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .modal-btn {
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .share-btn {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .close-btn {
+            background-color: #78909c;
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        /* 戰績圖片預覽與下載區（電腦版或無法直接呼叫系統分享時顯示） */
+        .share-image-box {
+            display: none;
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px dashed #ddd;
+            text-align: center;
+        }
+        .share-image-box.show {
+            display: block;
+        }
+        .share-image-tip {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .share-preview-img {
+            width: 100%;
+            max-width: 260px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            margin-bottom: 12px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .share-sub-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .sub-action-btn {
+            background-color: #546e7a;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .sub-action-btn.copy-img-btn {
+            background-color: #00897b;
+        }
+
+        /* 每日龍虎榜表格樣式 */
+        .rank-date-tag {
+            display: inline-block;
+            background: #fff3e0;
+            color: #e65100;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+        .rank-tabs {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .rank-tab {
+            padding: 5px 10px;
+            font-size: 13px;
+            border: 1px solid #ddd;
+            background: #f5f5f5;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .rank-tab.active {
+            background: #ff9800;
+            color: white;
+            border-color: #ff9800;
+        }
+        .rank-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+        .rank-table th, .rank-table td {
+            padding: 8px 6px;
+            border-bottom: 1px solid #eee;
+            text-align: center;
+        }
+        .rank-table th {
+            background-color: #f8f9fa;
+            color: #555;
+        }
+        .rank-empty {
+            padding: 25px 0;
+            color: #888;
+            font-size: 15px;
+        }
+        .rank-rule-note {
+            margin-top: 12px;
+            font-size: 12px;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>記憶遊戲</h1>
+    </div>
+
+    <!-- 即時計時與步數顯示列 -->
+    <div class="status-bar">
+        <div class="status-badge">關卡：<span id="level-display">Level 1</span></div>
+        <div class="status-badge">⏱️ 時間：<span id="timer-display">0.0</span> 秒</div>
+        <div class="status-badge">🔄 翻牌：<span id="moves-display">0</span> 次</div>
+        <div class="practice-badge" id="practice-badge">⚠️ 練習模式（不計入龍虎榜）</div>
+    </div>
+    
+    <div class="controls-container">
+        <div class="control-group">
+            <button class="btn" id="easy">Level 1</button>
+            <button class="btn" id="normal">Level 2</button>
+            <button class="btn" id="hard">Level 3</button>
+            <button class="btn" id="super_hard">Level 4</button>
+            <button class="btn" id="expert">Level 5</button>
+        </div>
+        <div class="control-group">
+            <button class="btn action-btn" id="reset">重置洗牌</button>
+            
+            <div class="combo-btn-container" title="使用此功能時時間會暫停，並變為練習模式（不計入龍虎榜）">
+                <button class="btn action-btn" id="look">看一看<span class="btn-subtext">(不計榜)</span></button>
+                <select id="look-speed" class="speed-select">
+                    <option value="1000">快(1秒)</option>
+                    <option value="2000" selected>中(2秒)</option>
+                    <option value="4000">慢(4秒)</option>
+                </select>
+            </div>
+
+            <button class="btn rank-btn" id="open-rank-btn">🏆 每日龍虎榜</button>
+            <button class="btn action-btn" id="fullscreen_btn">全螢幕</button>
+        </div>
+    </div>
+    
+    <div class="game-coordinate-wrapper">
+        <div id="x-axis-labels"></div>
+        <div id="y-axis-labels"></div>
+        <div id="difficulty">
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/001.gif" alt="card01" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/001.gif" alt="card01" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/002.gif" alt="card02" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/002.gif" alt="card02" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/003.gif" alt="card03" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/003.gif" alt="card03" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/004.gif" alt="card04" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/004.gif" alt="card04" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/005.gif" alt="card05" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/005.gif" alt="card05" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/006.gif" alt="card06" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/006.gif" alt="card06" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/007.gif" alt="card07" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/007.gif" alt="card07" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/008.gif" alt="card08" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/008.gif" alt="card08" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/009.gif" alt="card09" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/009.gif" alt="card09" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/010.gif" alt="card10" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/010.gif" alt="card10" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/011.gif" alt="card11" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/011.gif" alt="card11" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/012.gif" alt="card12" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/012.gif" alt="card12" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/013.gif" alt="card13" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/013.gif" alt="card13" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/014.gif" alt="card14" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/014.gif" alt="card14" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/015.gif" alt="card15" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/015.gif" alt="card15" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/016.gif" alt="card16" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/016.gif" alt="card16" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/017.gif" alt="card17" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/017.gif" alt="card17" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/018.gif" alt="card18" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/018.gif" alt="card18" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/019.gif" alt="card19" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/019.gif" alt="card19" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/020.gif" alt="card20" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/020.gif" alt="card20" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/021.gif" alt="card21" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/021.gif" alt="card21" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/022.gif" alt="card22" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/022.gif" alt="card22" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/023.gif" alt="card23" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/023.gif" alt="card23" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/024.gif" alt="card24" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/024.gif" alt="card24" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/025.gif" alt="card25" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/025.gif" alt="card25" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+        </div>
+    </div>
+
+    <!-- 過關成績彈窗 -->
+    <div class="modal-overlay" id="victory-modal">
+        <div class="modal-box">
+            <h2 class="modal-title">🎉 恭喜完成！</h2>
+            <div class="modal-stats">
+                <div>挑戰難度：<strong id="modal-level">Level 1</strong></div>
+                <div>花費時間：<span class="highlight-time" id="modal-time">0.00</span> 秒</div>
+                <div>翻牌次數：<strong id="modal-moves">0</strong> 次</div>
+                <div class="peek-warning" id="modal-peek-note"></div>
+            </div>
+
+            <!-- 每日龍虎榜登錄區（符合資格時顯示） -->
+            <div class="record-form" id="record-form">
+                <input type="text" id="player-name-input" class="record-input" placeholder="輸入名字上今日榜" maxlength="10" />
+                <button class="save-rank-btn" id="save-rank-btn">登錄榜單</button>
+            </div>
+
+            <div class="modal-actions">
+                <button class="share-btn" id="share-btn">🖼️ 分享成績圖</button>
+                <button class="modal-btn" id="play-again-btn">🔄 再玩一次</button>
+            </div>
+
+            <!-- 戰績圖片預覽與下載區（電腦版或未支援原生圖片分享時展開） -->
+            <div class="share-image-box" id="share-image-box">
+                <div class="share-image-tip">可複製或下載圖片，貼到 Facebook、IG 或 WhatsApp 分享：</div>
+                <img id="share-preview-img" class="share-preview-img" alt="戰績圖片預覽" />
+                <div class="share-sub-actions">
+                    <button class="sub-action-btn copy-img-btn" id="copy-img-btn">📋 複製圖片</button>
+                    <button class="sub-action-btn" id="download-img-btn">📥 下載圖片</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 每日龍虎榜彈窗 -->
+    <div class="modal-overlay" id="leaderboard-modal">
+        <div class="modal-box">
+            <h2 class="modal-title" style="color: #e65100;">🏆 每日龍虎榜</h2>
+            <div class="rank-date-tag" id="rank-date-display">今日日期：2026-12-11</div>
+            
+            <div class="rank-tabs" id="rank-tabs">
+                <button class="rank-tab active" data-level="Level 1">Level 1</button>
+                <button class="rank-tab" data-level="Level 2">Level 2</button>
+                <button class="rank-tab" data-level="Level 3">Level 3</button>
+                <button class="rank-tab" data-level="Level 4">Level 4</button>
+                <button class="rank-tab" data-level="Level 5">Level 5</button>
+            </div>
+
+            <div id="rank-list-container"></div>
+
+            <div class="rank-rule-note">※ 使用「看一看」提示之局數為練習模式，不計入榜單</div>
+
+            <button class="close-btn" id="close-rank-btn">關閉</button>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx;
+        function playSuccessSound() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = 'sine'; 
+            oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); 
+            oscillator.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); 
+            
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function playVictorySound() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const notes = [
+                { freq: 523.25, time: 0, duration: 0.15 },
+                { freq: 659.25, time: 0.15, duration: 0.15 },
+                { freq: 783.99, time: 0.3, duration: 0.15 },
+                { freq: 1046.50, time: 0.45, duration: 0.15 },
+                { freq: 783.99, time: 0.6, duration: 0.15 },
+                { freq: 1046.50, time: 0.75, duration: 0.15 },
+                { freq: 1318.51, time: 0.9, duration: 0.15 },
+                { freq: 1567.98, time: 1.05, duration: 2.0 },
+            ];
+
+            notes.forEach(note => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'triangle'; 
+                osc.frequency.setValueAtTime(note.freq, audioCtx.currentTime + note.time);
+
+                gain.gain.setValueAtTime(0, audioCtx.currentTime + note.time);
+                gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + note.time + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + note.time + note.duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(audioCtx.currentTime + note.time);
+                osc.stop(audioCtx.currentTime + note.time + note.duration + 0.1);
+            });
+        }
+
+        let currentCols = 6;
+        let currentRows = 2;
+        let currentLevelName = "Level 1";
+        let hasFlippedCard = false;
+        let lockBoard = false;
+        let firstCard, secondCard;
+        let matchedPairs = 0; 
+        let gameEnded = false; 
+
+        // 計時與步數變數（支援暫停與恢復）
+        let timerStartPoint = null;
+        let accumulatedSeconds = 0;
+        let timerInterval = null;
+        let elapsedSeconds = 0;
+        let moveCount = 0;
+        let usedPeek = false;
+
+        // 暫存最新產生的戰績圖 Blob 與預覽網址
+        let latestShareBlob = null;
+        let latestShareObjectUrl = null;
+
+        // 各關卡代表色（用於戰績圖）
+        const LEVEL_COLORS = {
+            "Level 1": "#4caf50",
+            "Level 2": "#2196f3",
+            "Level 3": "#ff9800",
+            "Level 4": "#f44336",
+            "Level 5": "#9c27b0"
+        };
+
+        // 各關卡人類最低合理秒數（防外掛刷超快紀錄）
+        const MIN_HUMAN_TIME = {
+            "Level 1": 3.5,
+            "Level 2": 6.0,
+            "Level 3": 9.0,
+            "Level 4": 13.0,
+            "Level 5": 22.0
+        };
+
+        // 取得今日日期字串 (YYYY-MM-DD)
+        function getTodayDateString() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // 讀取當日龍虎榜資料（自動清除非今日的舊紀錄）
+        function getDailyLeaderboard() {
+            const today = getTodayDateString();
+            const storageKey = `memory_daily_rank_${today}`;
+            
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith('memory_daily_rank_') && key !== storageKey) {
+                    localStorage.removeItem(key);
+                }
+            }
+
+            const raw = localStorage.getItem(storageKey);
+            return raw ? JSON.parse(raw) : {
+                "Level 1": [],
+                "Level 2": [],
+                "Level 3": [],
+                "Level 4": [],
+                "Level 5": []
+            };
+        }
+
+        // 儲存當日成績（取前 5 名）
+        function saveDailyScore(levelName, playerName, timeSec, moves) {
+            const today = getTodayDateString();
+            const storageKey = `memory_daily_rank_${today}`;
+            const board = getDailyLeaderboard();
+            
+            if (!board[levelName]) board[levelName] = [];
+            board[levelName].push({
+                name: playerName.trim() || "無名高手",
+                time: parseFloat(timeSec.toFixed(2)),
+                moves: moves
+            });
+
+            board[levelName].sort((a, b) => a.time - b.time || a.moves - b.moves);
+            board[levelName] = board[levelName].slice(0, 5);
+
+            localStorage.setItem(storageKey, JSON.stringify(board));
+        }
+
+        // 渲染龍虎榜表格
+        function renderLeaderboard(levelName) {
+            const today = getTodayDateString();
+            document.getElementById('rank-date-display').textContent = `今日榜單：${today}（每日 00:00 更新）`;
+
+            document.querySelectorAll('.rank-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.level === levelName);
+            });
+
+            const board = getDailyLeaderboard();
+            const records = board[levelName] || [];
+            const container = document.getElementById('rank-list-container');
+
+            if (records.length === 0) {
+                container.innerHTML = `<div class="rank-empty">今日 ${levelName} 還沒有紀錄，快來搶頭香！</div>`;
+                return;
+            }
+
+            const medals = ["🥇", "🥈", "🥉", "4", "5"];
+            let html = `
+                <table class="rank-table">
+                    <thead>
+                        <tr>
+                            <th>名次</th>
+                            <th>玩家</th>
+                            <th>時間</th>
+                            <th>翻牌</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            records.forEach((rec, idx) => {
+                html += `
+                    <tr>
+                        <td><strong>${medals[idx]}</strong></td>
+                        <td>${rec.name}</td>
+                        <td style="color:#e53935; font-weight:bold;">${rec.time.toFixed(2)} 秒</td>
+                        <td>${rec.moves} 次</td>
+                    </tr>
+                `;
+            });
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        // 啟動或恢復計時器
+        function startTimer() {
+            if (timerInterval !== null) return;
+            timerStartPoint = performance.now();
+            timerInterval = setInterval(() => {
+                elapsedSeconds = accumulatedSeconds + (performance.now() - timerStartPoint) / 1000;
+                document.getElementById('timer-display').textContent = elapsedSeconds.toFixed(1);
+            }, 100);
+        }
+
+        // 暫停或停止計時器（保留已累積秒數）
+        function pauseOrStopTimer() {
+            if (timerInterval !== null) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            if (timerStartPoint !== null) {
+                accumulatedSeconds += (performance.now() - timerStartPoint) / 1000;
+                timerStartPoint = null;
+                elapsedSeconds = accumulatedSeconds;
+                document.getElementById('timer-display').textContent = elapsedSeconds.toFixed(1);
+            }
+        }
+
+        function clearSharePreview() {
+            document.getElementById('share-image-box').classList.remove('show');
+            if (latestShareObjectUrl) {
+                URL.revokeObjectURL(latestShareObjectUrl);
+                latestShareObjectUrl = null;
+            }
+            latestShareBlob = null;
+        }
+
+        function resetTimerAndStats() {
+            pauseOrStopTimer();
+            timerStartPoint = null;
+            accumulatedSeconds = 0;
+            elapsedSeconds = 0;
+            moveCount = 0;
+            usedPeek = false;
+            document.getElementById('timer-display').textContent = "0.0";
+            document.getElementById('moves-display').textContent = "0";
+            document.getElementById('practice-badge').classList.remove('show');
+            document.getElementById('victory-modal').classList.remove('show');
+            clearSharePreview();
+        }
+
+        function flipCard() {
+            if (lockBoard || gameEnded) return; 
+            if (this === firstCard) return;
+
+            startTimer();
+            this.classList.add('flip');
+
+            if (!hasFlippedCard) {
+                hasFlippedCard = true;
+                firstCard = this;
+                return;
+            }
+
+            secondCard = this;
+            moveCount++;
+            document.getElementById('moves-display').textContent = moveCount;
+            checkForMatch();
+        }
+
+        function checkForMatch() {
+            let isMatch = firstCard.querySelector('.front-face').src === secondCard.querySelector('.front-face').src;
+            isMatch ? disableCards() : unflipCards();
+        }
+
+        function disableCards() {
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+            
+            firstCard.classList.add('matched');
+            secondCard.classList.add('matched');
+
+            const card1 = firstCard;
+            const card2 = secondCard;
+            
+            matchedPairs++;
+
+            const isGameOver = matchedPairs === (currentCols * currentRows) / 2;
+
+            if (isGameOver) {
+                gameEnded = true;
+                pauseOrStopTimer();
+                playVictorySound();
+                
+                setTimeout(() => {
+                    const activeCards = document.querySelectorAll('.card-container:not(.none) .memory-card');
+                    activeCards.forEach(card => {
+                        card.classList.remove('hidden-card');
+                        card.classList.add('flip');           
+                        card.classList.add('matched');        
+                    });
+
+                    setTimeout(() => {
+                        showVictoryModal();
+                    }, 800);
+                }, 500); 
+            } else {
+                playSuccessSound();
+                setTimeout(() => {
+                    if (gameEnded) return; 
+                    card1.classList.add('hidden-card');
+                    card2.classList.add('hidden-card');
+                }, 2000);
+            }
+            resetBoard();
+        }
+
+        function showVictoryModal() {
+            document.getElementById('modal-level').textContent = currentLevelName;
+            document.getElementById('modal-time').textContent = elapsedSeconds.toFixed(2);
+            document.getElementById('modal-moves').textContent = moveCount;
+
+            const peekNote = document.getElementById('modal-peek-note');
+            const recordForm = document.getElementById('record-form');
+            const saveBtn = document.getElementById('save-rank-btn');
+            const nameInput = document.getElementById('player-name-input');
+
+            nameInput.value = localStorage.getItem('memory_last_player_name') || "";
+            saveBtn.disabled = false;
+            saveBtn.textContent = "登錄榜單";
+
+            const minTime = MIN_HUMAN_TIME[currentLevelName] || 3.0;
+
+            if (usedPeek) {
+                peekNote.textContent = "※ 本局曾使用「看一看」提示，不列入每日龍虎榜";
+                recordForm.style.display = "none";
+            } else if (elapsedSeconds < minTime) {
+                peekNote.textContent = "※ 系統偵測時間異常過快，不列入每日龍虎榜";
+                recordForm.style.display = "none";
+            } else {
+                peekNote.textContent = "";
+                recordForm.style.display = "flex";
+            }
+
+            clearSharePreview();
+            document.getElementById('victory-modal').classList.add('show');
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flip');
+                secondCard.classList.remove('flip');
+                resetBoard();
+            }, 700); 
+        }
+
+        function resetBoard() {
+            [hasFlippedCard, lockBoard] = [false, false];
+            [firstCard, secondCard] = [null, null];
+        }
+
+        function setupGame(columns, rows, levelName = currentLevelName) {
+            currentCols = columns;
+            currentRows = rows;
+            currentLevelName = levelName;
+            matchedPairs = 0;
+            gameEnded = false;
+            
+            document.getElementById('level-display').textContent = currentLevelName;
+            resetTimerAndStats();
+            
+            const xAxis = document.getElementById('x-axis-labels');
+            const yAxis = document.getElementById('y-axis-labels');
+            const board = document.getElementById('difficulty');
+            const allContainers = document.querySelectorAll('.card-container');
+            const totalCardsNeeded = columns * rows;
+            
+            xAxis.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+            board.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+            yAxis.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+            let xHtml = '';
+            for (let i = 1; i <= columns; i++) xHtml += `<div class="axis-text">${i}</div>`;
+            xAxis.innerHTML = xHtml;
+            
+            let yHtml = '';
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            for (let i = 0; i < rows; i++) yHtml += `<div class="axis-text">${letters[i]}</div>`;
+            yAxis.innerHTML = yHtml;
+
+            let activeContainers = [];
+            allContainers.forEach((container, index) => {
+                const card = container.querySelector('.memory-card');
+                
+                card.classList.remove('flip', 'matched', 'hidden-card');
+                card.removeEventListener('click', flipCard); 
+                card.addEventListener('click', flipCard);
+                
+                if (index < totalCardsNeeded) {
+                    container.classList.remove('none');
+                    activeContainers.push(container);
+                } else {
+                    container.classList.add('none');
+                }
+            });
+
+            activeContainers.forEach(container => {
+                let randomPos = Math.floor(Math.random() * activeContainers.length);
+                container.style.order = randomPos;
+            });
+
+            resetBoard();
+        }
+
+        // 繪製圓角矩形輔助函式（相容所有舊版瀏覽器）
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        // 使用 Canvas 繪製 1080x1080 正方形戰績圖片
+        function generateScoreCardBlob() {
+            return new Promise((resolve) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1080;
+                canvas.height = 1080;
+                const ctx = canvas.getContext('2d');
+
+                const themeColor = LEVEL_COLORS[currentLevelName] || "#4caf50";
+                const today = getTodayDateString();
+                const rawName = document.getElementById('player-name-input').value.trim();
+                const fontFamily = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif';
+
+                // 1. 背景底色
+                ctx.fillStyle = "#eff3f6";
+                ctx.fillRect(0, 0, 1080, 1080);
+
+                // 2. 中央白色主卡片與陰影
+                ctx.save();
+                ctx.shadowColor = "rgba(0, 0, 0, 0.12)";
+                ctx.shadowBlur = 40;
+                ctx.shadowOffsetY = 16;
+                drawRoundedRect(ctx, 80, 80, 920, 920, 48);
+                ctx.fillStyle = "#ffffff";
+                ctx.fill();
+                ctx.restore();
+
+                // 3. 卡片頂部色條（依難度變色）
+                ctx.save();
+                drawRoundedRect(ctx, 80, 80, 920, 920, 48);
+                ctx.clip();
+                ctx.fillStyle = themeColor;
+                ctx.fillRect(80, 80, 920, 36);
+                ctx.restore();
+
+                // 4. 標題與日期
+                ctx.textAlign = "center";
+                ctx.fillStyle = "#2c3e50";
+                ctx.font = `bold 64px ${fontFamily}`;
+                ctx.fillText("記憶大挑戰", 540, 215);
+
+                ctx.fillStyle = "#78909c";
+                ctx.font = `bold 32px ${fontFamily}`;
+                ctx.fillText(today, 540, 272);
+
+                // 5. 關卡膠囊標籤
+                const levelText = usedPeek ? `${currentLevelName} · 練習模式` : currentLevelName;
+                ctx.font = `bold 38px ${fontFamily}`;
+                const pillWidth = Math.max(260, ctx.measureText(levelText).width + 90);
+                drawRoundedRect(ctx, 540 - pillWidth / 2, 315, pillWidth, 74, 37);
+                ctx.fillStyle = themeColor;
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(levelText, 540, 366);
+
+                // 6. 玩家名稱（若有輸入）
+                if (rawName) {
+                    ctx.fillStyle = "#37474f";
+                    ctx.font = `bold 38px ${fontFamily}`;
+                    ctx.fillText(`挑戰者：${rawName}`, 540, 455);
+                }
+
+                // 7. 核心成績區塊（淺灰圓角底框）
+                const boxY = rawName ? 495 : 445;
+                drawRoundedRect(ctx, 160, boxY, 760, 330, 32);
+                ctx.fillStyle = "#f8f9fa";
+                ctx.fill();
+                ctx.strokeStyle = "#e0e6ed";
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // 花費時間
+                ctx.fillStyle = "#607d8b";
+                ctx.font = `bold 34px ${fontFamily}`;
+                ctx.fillText("完成時間", 540, boxY + 70);
+
+                ctx.fillStyle = "#e53935";
+                ctx.font = `bold 116px ${fontFamily}`;
+                ctx.fillText(`${elapsedSeconds.toFixed(2)} 秒`, 540, boxY + 195);
+
+                // 翻牌次數
+                ctx.fillStyle = "#37474f";
+                ctx.font = `bold 40px ${fontFamily}`;
+                ctx.fillText(`翻牌次數：${moveCount} 次`, 540, boxY + 280);
+
+                // 8. 底部邀請文字 / 網址
+                const isWebUrl = window.location.protocol.startsWith('http');
+                const footerText = isWebUrl ? `你也來挑戰！ ${window.location.host}` : "你也來挑戰看看！";
+                ctx.fillStyle = "#546e7a";
+                ctx.font = `bold 34px ${fontFamily}`;
+                ctx.fillText(footerText, 540, 935);
+
+                canvas.toBlob((blob) => resolve(blob), 'image/png');
+            });
+        }
+
+        // 關卡切換
+        document.getElementById('easy').addEventListener('click', () => setupGame(6, 2, 'Level 1'));      
+        document.getElementById('normal').addEventListener('click', () => setupGame(6, 3, 'Level 2'));    
+        document.getElementById('hard').addEventListener('click', () => setupGame(8, 3, 'Level 3'));      
+        document.getElementById('super_hard').addEventListener('click', () => setupGame(8, 4, 'Level 4')); 
+        document.getElementById('expert').addEventListener('click', () => setupGame(10, 5, 'Level 5')); 
+
+        document.getElementById('reset').addEventListener('click', () => setupGame(currentCols, currentRows, currentLevelName));
+        document.getElementById('play-again-btn').addEventListener('click', () => setupGame(currentCols, currentRows, currentLevelName));
+
+        // 登錄每日龍虎榜按鈕
+        document.getElementById('save-rank-btn').addEventListener('click', () => {
+            const nameInput = document.getElementById('player-name-input');
+            const playerName = nameInput.value.trim() || "無名高手";
+            localStorage.setItem('memory_last_player_name', playerName);
+            
+            saveDailyScore(currentLevelName, playerName, elapsedSeconds, moveCount);
+            
+            const saveBtn = document.getElementById('save-rank-btn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = "已登錄 ✓";
+
+            document.getElementById('victory-modal').classList.remove('show');
+            renderLeaderboard(currentLevelName);
+            document.getElementById('leaderboard-modal').classList.add('show');
+        });
+
+        // 分享成績圖片按鈕
+        document.getElementById('share-btn').addEventListener('click', async () => {
+            const shareBtn = document.getElementById('share-btn');
+            const originalText = shareBtn.textContent;
+            shareBtn.textContent = "產生圖片中...";
+            shareBtn.disabled = true;
+
+            try {
+                const blob = await generateScoreCardBlob();
+                latestShareBlob = blob;
+
+                const today = getTodayDateString();
+                const fileName = `memory-${currentLevelName.replace(/\s+/g, '')}-${today}.png`;
+                const imageFile = new File([blob], fileName, { type: 'image/png' });
+
+                const isWebUrl = window.location.protocol.startsWith('http');
+                const shareText = `我在記憶遊戲 ${currentLevelName} 花了 ${elapsedSeconds.toFixed(2)} 秒完成！你也來挑戰看看！`;
+
+                // 第一層：手機 / 平板原生系統分享（自動列出 Facebook、IG、WhatsApp 等）
+                if (isWebUrl && navigator.canShare && navigator.canShare({ files: [imageFile] })) {
+                    try {
+                        await navigator.share({
+                            title: '記憶遊戲戰績',
+                            text: shareText,
+                            files: [imageFile]
+                        });
+                        return;
+                    } catch (err) {
+                        if (err.name === 'AbortError') return; // 使用者取消分享
+                    }
+                }
+
+                // 第二層：電腦版或本機開啟 -> 顯示圖片預覽，提供「複製圖片」與「下載圖片」
+                if (latestShareObjectUrl) URL.revokeObjectURL(latestShareObjectUrl);
+                latestShareObjectUrl = URL.createObjectURL(blob);
+
+                document.getElementById('share-preview-img').src = latestShareObjectUrl;
+                document.getElementById('share-image-box').classList.add('show');
+            } finally {
+                shareBtn.textContent = originalText;
+                shareBtn.disabled = false;
+            }
+        });
+
+        // 複製圖片到剪貼簿（可直接 Ctrl+V 貼到 WhatsApp Web / FB）
+        document.getElementById('copy-img-btn').addEventListener('click', async () => {
+            if (!latestShareBlob) return;
+            const copyBtn = document.getElementById('copy-img-btn');
+            const originalText = copyBtn.textContent;
+
+            if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.write([
+                        new ClipboardItem({ 'image/png': latestShareBlob })
+                    ]);
+                    copyBtn.textContent = "✅ 已複製圖片！";
+                    setTimeout(() => copyBtn.textContent = originalText, 2000);
+                    return;
+                } catch (err) {
+                    // 往下提示改用下載或右鍵複製
+                }
+            }
+            alert("目前瀏覽器環境不支援一鍵複製圖片，請按「下載圖片」或在上方圖片按右鍵／長按複製。");
+        });
+
+        // 下載戰績圖片
+        document.getElementById('download-img-btn').addEventListener('click', () => {
+            if (!latestShareObjectUrl) return;
+            const today = getTodayDateString();
+            const link = document.createElement('a');
+            link.href = latestShareObjectUrl;
+            link.download = `memory-${currentLevelName.replace(/\s+/g, '')}-${today}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        // 開啟 / 關閉每日龍虎榜
+        document.getElementById('open-rank-btn').addEventListener('click', () => {
+            renderLeaderboard(currentLevelName);
+            document.getElementById('leaderboard-modal').classList.add('show');
+        });
+
+        document.getElementById('close-rank-btn').addEventListener('click', () => {
+            document.getElementById('leaderboard-modal').classList.remove('show');
+        });
+
+        // 切換龍虎榜難度分頁
+        document.getElementById('rank-tabs').addEventListener('click', (e) => {
+            if (e.target.classList.contains('rank-tab')) {
+                renderLeaderboard(e.target.dataset.level);
+            }
+        });
+
+        // 看一看功能（按下時立刻暫停計時）
+        document.getElementById('look').addEventListener('click', () => {
+            if (lockBoard || gameEnded) return;
+            usedPeek = true;
+            pauseOrStopTimer();
+            document.getElementById('practice-badge').classList.add('show');
+            
+            const activeCards = document.querySelectorAll('.card-container:not(.none) .memory-card:not(.hidden-card)');
+            const peekSpeed = parseInt(document.getElementById('look-speed').value, 10);
+            activeCards.forEach(card => card.classList.add('flip'));
+            lockBoard = true;
+            setTimeout(() => {
+                activeCards.forEach(card => {
+                    if (!card.classList.contains('matched')) {
+                        card.classList.remove('flip');
+                    }
+                });
+                resetBoard();
+            }, peekSpeed);
+        });
+
+        // 全螢幕功能
+        document.getElementById('fullscreen_btn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    alert(`開啟全螢幕失敗: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        });
+
+        window.addEventListener('load', () => setupGame(6, 2, 'Level 1'));
+    </script>
+</body>
+</html>
