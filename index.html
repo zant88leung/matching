@@ -1,107 +1,219 @@
 <!DOCTYPE html>
-<html lang="zh_TW">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>記憶遊戲</title>
     <style>
-        /* 基礎樣式重置 */
-        body {
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
             margin: 0;
-            padding: 20px;
-            font-family: sans-serif;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
             background-color: #eff3f6;
+            overflow: hidden; /* 防止遊戲畫面出現捲軸 */
         }
 
-        /* 標題與按鈕區塊置中 */
-        .header {
-            text-align: center;
-            margin-bottom: 15px;
-        }
-
-        /* 控制列整合到上方 */
-        .controls-container {
+        /* ================= 主頁樣式 ================= */
+        #home-screen {
+            width: 100%;
+            height: 100dvh;
             display: flex;
-            flex-direction: row; 
-            justify-content: center; 
-            align-items: center;
-            gap: 40px; 
-            margin-bottom: 20px;
-            flex-wrap: wrap; 
-        }
-        
-        .control-group {
-            display: flex;
-            gap: 8px; 
-            flex-wrap: wrap;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
+            padding: 20px;
+            overflow-y: auto;
         }
 
-        /* 按鈕樣式 */
-        .btn {
-            padding: 10px 20px;
-            font-size: 16px;
-            cursor: pointer;
-            border-radius: 5px;
-            font-weight: bold;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            transition: transform 0.1s;
+        .banner-container {
+            width: 100%;
+            max-width: 720px;
+            margin-bottom: 24px;
+            text-align: center;
         }
+
+        .banner-img {
+            width: 100%;
+            height: auto;
+            max-height: 48dvh;
+            object-fit: contain;
+            border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            display: block;
+            margin: 0 auto;
+        }
+
+        .home-subtitle {
+            font-size: 18px;
+            font-weight: bold;
+            color: #37474f;
+            margin: 0 0 16px 0;
+        }
+
+        .level-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            max-width: 720px;
+            width: 100%;
+        }
+
+        .level-btn {
+            padding: 14px 24px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            transition: transform 0.1s;
+            min-width: 120px;
+        }
+
+        .level-btn:active {
+            transform: scale(0.95);
+        }
+
+        #easy { background-color: #4caf50; }
+        #normal { background-color: #2196f3; }
+        #hard { background-color: #ff9800; }
+        #super_hard { background-color: #f44336; }
+        #expert { background-color: #9c27b0; }
+
+        /* ================= 遊戲版面樣式 ================= */
+        #game-screen {
+            width: 100%;
+            height: 100dvh;
+            display: none; /* 預設隱藏，選完難度才顯示 */
+            flex-direction: column;
+            padding: 8px 12px;
+        }
+
+        /* 精簡頂部控制列 */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 8px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .top-left, .top-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .level-tag {
+            background: #2c3e50;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 7px 14px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+            border: 1px solid #ccc;
+            background-color: #ffffff;
+            color: #333;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            transition: transform 0.1s;
+            white-space: nowrap;
+        }
+
         .btn:active {
             transform: scale(0.95);
         }
 
-        #easy { background-color: #4caf50; color: white; border: none; }
-        #normal { background-color: #2196f3; color: white; border: none; }
-        #hard { background-color: #ff9800; color: white; border: none; }
-        #super_hard { background-color: #f44336; color: white; border: none; }
-        #expert { background-color: #9c27b0; color: white; border: none; }
-        
-        .action-btn { background-color: #ffffff; border: 1px solid #ccc; color: #333; }
-        
-        /* 看一看按鈕與下拉選單的組合樣式 */
+        .home-btn {
+            background-color: #607d8b;
+            color: white;
+            border: none;
+        }
+
         .combo-btn-container {
             display: flex;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            border-radius: 6px;
         }
+
         .combo-btn-container .btn {
             box-shadow: none;
             border-top-right-radius: 0;
             border-bottom-right-radius: 0;
         }
+
         .speed-select {
             background-color: #ffffff;
             border: 1px solid #ccc;
-            border-left: none; 
-            border-top-right-radius: 5px;
-            border-bottom-right-radius: 5px;
-            padding: 0 10px;
-            font-size: 14px;
+            border-left: none;
+            border-top-right-radius: 6px;
+            border-bottom-right-radius: 6px;
+            padding: 0 8px;
+            font-size: 13px;
             color: #333;
             outline: none;
             cursor: pointer;
         }
 
-        /* 網格對齊系統 */
+        /* 遊戲區外層：佔滿剩餘空間並置中 */
+        .board-stage {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* 網格對齊系統（尺寸由 JS 動態計算，確保不超出螢幕） */
         .game-coordinate-wrapper {
             display: grid;
-            grid-template-columns: 40px 1fr; 
-            grid-template-rows: auto 1fr;
-            gap: 10px;
-            width: 95vw;
-            max-width: 1200px;
-            margin: 0 auto;
+            grid-template-columns: var(--axis-size, 28px) auto;
+            grid-template-rows: var(--axis-size, 28px) auto;
+            gap: var(--grid-gap, 6px);
             user-select: none;
         }
 
-        #x-axis-labels { grid-column: 2; grid-row: 1; display: grid; gap: 10px; }
-        #y-axis-labels { grid-column: 1; grid-row: 2; display: grid; gap: 10px; }
-        #difficulty { grid-column: 2; grid-row: 2; display: grid; gap: 10px; }
+        #x-axis-labels {
+            grid-column: 2;
+            grid-row: 1;
+            display: grid;
+            gap: var(--grid-gap, 6px);
+        }
+
+        #y-axis-labels {
+            grid-column: 1;
+            grid-row: 2;
+            display: grid;
+            gap: var(--grid-gap, 6px);
+        }
+
+        #difficulty {
+            grid-column: 2;
+            grid-row: 2;
+            display: grid;
+            gap: var(--grid-gap, 6px);
+        }
 
         .axis-text {
-            font-size: clamp(1.2rem, 2.5vw, 2.5rem);
+            font-size: clamp(12px, 2.5vh, 22px);
             font-weight: bold;
             color: #333;
             display: flex;
@@ -110,17 +222,17 @@
         }
 
         .card-container {
-            width: 100%;
-            aspect-ratio: 1 / 1;
+            width: var(--card-size, 80px);
+            height: var(--card-size, 80px);
             position: relative;
         }
 
-        /* 卡片 3D 翻轉動畫特效 */
+        /* 卡片 3D 翻轉特效 */
         .memory-card {
             width: 100%;
             height: 100%;
             position: relative;
-            transition: transform 0.5s;
+            transition: transform 0.45s;
             transform-style: preserve-3d;
             cursor: pointer;
         }
@@ -129,32 +241,29 @@
             transform: rotateY(180deg);
         }
 
-        /* 配對成功時的發光特效 */
         .memory-card.matched .front-face {
-            box-shadow: 0 0 20px 8px rgba(255, 215, 0, 0.8) !important; 
+            box-shadow: 0 0 15px 5px rgba(255, 215, 0, 0.85) !important;
             border: 3px solid gold;
         }
 
-        /* 移走(漸隱)卡片的特效 */
         .memory-card.hidden-card {
             opacity: 0;
             visibility: hidden;
-            transition: opacity 0.5s ease-out, visibility 0.5s ease-out; 
+            transition: opacity 0.5s ease-out, visibility 0.5s ease-out;
         }
 
-        .front-face, 
+        .front-face,
         .back-face {
             width: 100%;
             height: 100%;
             object-fit: contain;
             position: absolute;
-            top: 0; 
+            top: 0;
             left: 0;
             border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            backface-visibility: hidden; 
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+            backface-visibility: hidden;
             background-color: white;
-            box-sizing: border-box;
         }
 
         .front-face {
@@ -164,91 +273,173 @@
         .none {
             display: none !important;
         }
+
+        /* ================= 手機直向提示遮罩 ================= */
+        #rotate-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(30, 41, 59, 0.94);
+            color: white;
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        .rotate-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            animation: rotatePhone 1.8s infinite ease-in-out;
+        }
+
+        @keyframes rotatePhone {
+            0%, 20% { transform: rotate(0deg); }
+            50%, 80% { transform: rotate(-90deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        #rotate-overlay h2 {
+            margin: 0 0 10px 0;
+            font-size: 22px;
+        }
+
+        #rotate-overlay p {
+            margin: 0;
+            font-size: 15px;
+            color: #cbd5e1;
+        }
+
+        /* 當在遊戲畫面且螢幕為直向（手機寬度）時顯示提示 */
+        @media screen and (orientation: portrait) and (max-width: 768px) {
+            body.in-game #rotate-overlay {
+                display: flex;
+            }
+        }
+
+        /* 手機橫向時進一步精簡頂部空間 */
+        @media screen and (max-height: 450px) {
+            #game-screen {
+                padding: 4px 10px;
+            }
+            .top-bar {
+                padding-bottom: 4px;
+            }
+            .btn, .level-tag {
+                padding: 4px 10px;
+                font-size: 13px;
+            }
+            .speed-select {
+                font-size: 12px;
+                padding: 0 4px;
+            }
+        }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>記憶遊戲</h1>
-    </div>
-    
-    <div class="controls-container">
-        <div class="control-group">
-            <button class="btn" id="easy">Level 1</button>
-            <button class="btn" id="normal">Level 2</button>
-            <button class="btn" id="hard">Level 3</button>
-            <button class="btn" id="super_hard">Level 4</button>
-            <button class="btn" id="expert">Level 5</button>
-        </div>
-        <div class="control-group">
-            <button class="btn action-btn" id="reset">重置洗牌</button>
-            
-            <div class="combo-btn-container">
-                <button class="btn action-btn" id="look">看一看</button>
-                <select id="look-speed" class="speed-select">
-                    <option value="1000">快(1秒)</option>
-                    <option value="2000" selected>中(2秒)</option>
-                    <option value="4000">慢(4秒)</option>
-                </select>
-            </div>
 
-            <button class="btn action-btn" id="fullscreen_btn">全螢幕</button>
+    <!-- 手機直向提示 -->
+    <div id="rotate-overlay">
+        <div class="rotate-icon">📱</div>
+        <h2>請將手機打橫遊玩</h2>
+        <p>橫向畫面可以完整顯示所有卡片，操作更順手！</p>
+    </div>
+
+    <!-- 主頁：Banner + 難度選擇 -->
+    <div id="home-screen">
+        <div class="banner-container">
+            <img src="img/banner.png" alt="配對遊戲 Banner" class="banner-img" />
+        </div>
+        <p class="home-subtitle">請選擇難度開始遊戲</p>
+        <div class="level-buttons">
+            <button class="level-btn" id="easy">Level 1</button>
+            <button class="level-btn" id="normal">Level 2</button>
+            <button class="level-btn" id="hard">Level 3</button>
+            <button class="level-btn" id="super_hard">Level 4</button>
+            <button class="level-btn" id="expert">Level 5</button>
         </div>
     </div>
-    
-    <div class="game-coordinate-wrapper">
-        <div id="x-axis-labels"></div>
-        <div id="y-axis-labels"></div>
-        <div id="difficulty">
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/001.gif" alt="card01" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/001.gif" alt="card01" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/002.gif" alt="card02" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/002.gif" alt="card02" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/003.gif" alt="card03" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/003.gif" alt="card03" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/004.gif" alt="card04" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/004.gif" alt="card04" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/005.gif" alt="card05" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/005.gif" alt="card05" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/006.gif" alt="card06" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/006.gif" alt="card06" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/007.gif" alt="card07" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/007.gif" alt="card07" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/008.gif" alt="card08" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/008.gif" alt="card08" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/009.gif" alt="card09" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/009.gif" alt="card09" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/010.gif" alt="card10" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/010.gif" alt="card10" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/011.gif" alt="card11" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/011.gif" alt="card11" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/012.gif" alt="card12" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/012.gif" alt="card12" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/013.gif" alt="card13" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/013.gif" alt="card13" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/014.gif" alt="card14" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/014.gif" alt="card14" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/015.gif" alt="card15" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/015.gif" alt="card15" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/016.gif" alt="card16" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/016.gif" alt="card16" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/017.gif" alt="card17" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/017.gif" alt="card17" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/018.gif" alt="card18" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/018.gif" alt="card18" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/019.gif" alt="card19" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/019.gif" alt="card19" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/020.gif" alt="card20" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/020.gif" alt="card20" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/021.gif" alt="card21" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/021.gif" alt="card21" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/022.gif" alt="card22" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/022.gif" alt="card22" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/023.gif" alt="card23" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/023.gif" alt="card23" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/024.gif" alt="card24" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/024.gif" alt="card24" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/025.gif" alt="card25" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
-            <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/025.gif" alt="card25" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+
+    <!-- 遊戲版面 -->
+    <div id="game-screen">
+        <div class="top-bar">
+            <div class="top-left">
+                <button class="btn home-btn" id="back-home-btn">🏠 返回主頁</button>
+                <span class="level-tag" id="level-display">Level 1</span>
+            </div>
+            <div class="top-right">
+                <button class="btn" id="reset">重置洗牌</button>
+                <div class="combo-btn-container">
+                    <button class="btn" id="look">看一看</button>
+                    <select id="look-speed" class="speed-select">
+                        <option value="1000">快(1秒)</option>
+                        <option value="2000" selected>中(2秒)</option>
+                        <option value="4000">慢(4秒)</option>
+                    </select>
+                </div>
+                <button class="btn" id="fullscreen_btn">全螢幕</button>
+            </div>
+        </div>
+
+        <div class="board-stage" id="board-stage">
+            <div class="game-coordinate-wrapper" id="board-wrapper">
+                <div id="x-axis-labels"></div>
+                <div id="y-axis-labels"></div>
+                <div id="difficulty">
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/001.gif" alt="card01" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/001.gif" alt="card01" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/002.gif" alt="card02" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/002.gif" alt="card02" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/003.gif" alt="card03" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/003.gif" alt="card03" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/004.gif" alt="card04" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/004.gif" alt="card04" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/005.gif" alt="card05" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/005.gif" alt="card05" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/006.gif" alt="card06" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/006.gif" alt="card06" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/007.gif" alt="card07" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/007.gif" alt="card07" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/008.gif" alt="card08" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/008.gif" alt="card08" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/009.gif" alt="card09" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/009.gif" alt="card09" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/010.gif" alt="card10" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/010.gif" alt="card10" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/011.gif" alt="card11" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/011.gif" alt="card11" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/012.gif" alt="card12" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/012.gif" alt="card12" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/013.gif" alt="card13" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/013.gif" alt="card13" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/014.gif" alt="card14" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/014.gif" alt="card14" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/015.gif" alt="card15" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/015.gif" alt="card15" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/016.gif" alt="card16" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/016.gif" alt="card16" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/017.gif" alt="card17" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/017.gif" alt="card17" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/018.gif" alt="card18" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/018.gif" alt="card18" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/019.gif" alt="card19" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/019.gif" alt="card19" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/020.gif" alt="card20" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/020.gif" alt="card20" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/021.gif" alt="card21" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/021.gif" alt="card21" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/022.gif" alt="card22" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/022.gif" alt="card22" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/023.gif" alt="card23" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/023.gif" alt="card23" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/024.gif" alt="card24" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/024.gif" alt="card24" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/025.gif" alt="card25" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                    <div class="card-container none"><div class="memory-card"><img class="front-face" src="img/025.gif" alt="card25" /><img class="back-face" src="img/card.png" alt="back" /></div></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -257,22 +448,21 @@
         function playSuccessSound() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
-            
+
             const oscillator = audioCtx.createOscillator();
             const gainNode = audioCtx.createGain();
-            
-            oscillator.type = 'sine'; 
-            
-            oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); 
-            oscillator.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); 
-            
+
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+            oscillator.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+
             gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
             gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
             gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
-            
+
             oscillator.connect(gainNode);
             gainNode.connect(audioCtx.destination);
-            
+
             oscillator.start();
             oscillator.stop(audioCtx.currentTime + 0.5);
         }
@@ -282,21 +472,21 @@
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
             const notes = [
-                { freq: 523.25, time: 0, duration: 0.15 },    // C5
-                { freq: 659.25, time: 0.15, duration: 0.15 }, // E5
-                { freq: 783.99, time: 0.3, duration: 0.15 },  // G5
-                { freq: 1046.50, time: 0.45, duration: 0.15 },// C6
-                { freq: 783.99, time: 0.6, duration: 0.15 },  // G5
-                { freq: 1046.50, time: 0.75, duration: 0.15 },// C6
-                { freq: 1318.51, time: 0.9, duration: 0.15 }, // E6
-                { freq: 1567.98, time: 1.05, duration: 2.0 }, // G6 (超長結尾，持續 2 秒)
+                { freq: 523.25, time: 0, duration: 0.15 },
+                { freq: 659.25, time: 0.15, duration: 0.15 },
+                { freq: 783.99, time: 0.3, duration: 0.15 },
+                { freq: 1046.50, time: 0.45, duration: 0.15 },
+                { freq: 783.99, time: 0.6, duration: 0.15 },
+                { freq: 1046.50, time: 0.75, duration: 0.15 },
+                { freq: 1318.51, time: 0.9, duration: 0.15 },
+                { freq: 1567.98, time: 1.05, duration: 2.0 },
             ];
 
             notes.forEach(note => {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                
-                osc.type = 'triangle'; 
+
+                osc.type = 'triangle';
                 osc.frequency.setValueAtTime(note.freq, audioCtx.currentTime + note.time);
 
                 gain.gain.setValueAtTime(0, audioCtx.currentTime + note.time);
@@ -305,7 +495,7 @@
 
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
-                
+
                 osc.start(audioCtx.currentTime + note.time);
                 osc.stop(audioCtx.currentTime + note.time + note.duration + 0.1);
             });
@@ -313,16 +503,55 @@
 
         let currentCols = 6;
         let currentRows = 2;
+        let currentLevelName = "Level 1";
         let hasFlippedCard = false;
         let lockBoard = false;
         let firstCard, secondCard;
-        let matchedPairs = 0; 
-        
-        // 🌟 新增：用來記錄遊戲是否已結束，避免倒數第二對卡片的隱藏計時器干擾
-        let gameEnded = false; 
+        let matchedPairs = 0;
+        let gameEnded = false;
+
+        const homeScreen = document.getElementById('home-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const boardStage = document.getElementById('board-stage');
+        const boardWrapper = document.getElementById('board-wrapper');
+
+        // 動態計算卡片尺寸，確保所有卡片完整塞進螢幕（不出現捲軸）
+        function fitBoardToScreen() {
+            if (gameScreen.style.display === 'none') return;
+
+            const stageW = boardStage.clientWidth;
+            const stageH = boardStage.clientHeight;
+            if (stageW <= 0 || stageH <= 0) return;
+
+            const isSmallScreen = stageH < 420 || stageW < 640;
+            const axisSize = isSmallScreen ? 22 : 34;
+            const gap = isSmallScreen ? 4 : 8;
+
+            const maxCardW = (stageW - axisSize - gap * currentCols) / currentCols;
+            const maxCardH = (stageH - axisSize - gap * currentRows) / currentRows;
+            const cardSize = Math.max(24, Math.floor(Math.min(maxCardW, maxCardH)));
+
+            boardWrapper.style.setProperty('--axis-size', `${axisSize}px`);
+            boardWrapper.style.setProperty('--grid-gap', `${gap}px`);
+            boardWrapper.style.setProperty('--card-size', `${cardSize}px`);
+        }
+
+        function enterGame(columns, rows, levelName) {
+            homeScreen.style.display = 'none';
+            gameScreen.style.display = 'flex';
+            document.body.classList.add('in-game');
+            setupGame(columns, rows, levelName);
+        }
+
+        function backToHome() {
+            gameScreen.style.display = 'none';
+            homeScreen.style.display = 'flex';
+            document.body.classList.remove('in-game');
+            resetBoard();
+        }
 
         function flipCard() {
-            if (lockBoard || gameEnded) return; // 🌟 遊戲結束後不允許翻牌
+            if (lockBoard || gameEnded) return;
             if (this === firstCard) return;
 
             this.classList.add('flip');
@@ -338,43 +567,38 @@
         }
 
         function checkForMatch() {
-            let isMatch = firstCard.querySelector('.front-face').src === secondCard.querySelector('.front-face').src;
+            const isMatch = firstCard.querySelector('.front-face').src === secondCard.querySelector('.front-face').src;
             isMatch ? disableCards() : unflipCards();
         }
 
         function disableCards() {
             firstCard.removeEventListener('click', flipCard);
             secondCard.removeEventListener('click', flipCard);
-            
+
             firstCard.classList.add('matched');
             secondCard.classList.add('matched');
 
             const card1 = firstCard;
             const card2 = secondCard;
-            
-            matchedPairs++;
 
+            matchedPairs++;
             const isGameOver = matchedPairs === (currentCols * currentRows) / 2;
 
             if (isGameOver) {
-                gameEnded = true; // 🌟 標記遊戲已結束
+                gameEnded = true;
                 playVictorySound();
+
                 setTimeout(() => {
                     const activeCards = document.querySelectorAll('.card-container:not(.none) .memory-card');
                     activeCards.forEach(card => {
                         card.classList.remove('hidden-card');
-                        card.classList.add('flip');           
-                        card.classList.add('matched');        
+                        card.classList.add('flip', 'matched');
                     });
-                    setTimeout(() => {
-                        setupGame(currentCols, currentRows);
-                    }, 3000);
-                }, 500); 
+                }, 500);
             } else {
                 playSuccessSound();
                 setTimeout(() => {
-                    // 🌟 如果遊戲已經結束，就不執行這個隱藏動作，避免倒數第二對卡片在勝利動畫時消失
-                    if (gameEnded) return; 
+                    if (gameEnded) return;
                     card1.classList.add('hidden-card');
                     card2.classList.add('hidden-card');
                 }, 2000);
@@ -388,7 +612,7 @@
                 firstCard.classList.remove('flip');
                 secondCard.classList.remove('flip');
                 resetBoard();
-            }, 700); 
+            }, 700);
         }
 
         function resetBoard() {
@@ -396,39 +620,41 @@
             [firstCard, secondCard] = [null, null];
         }
 
-        function setupGame(columns, rows) {
+        function setupGame(columns, rows, levelName = currentLevelName) {
             currentCols = columns;
             currentRows = rows;
+            currentLevelName = levelName;
             matchedPairs = 0;
-            gameEnded = false; // 🌟 重置遊戲狀態
-            
+            gameEnded = false;
+
+            document.getElementById('level-display').textContent = currentLevelName;
+
             const xAxis = document.getElementById('x-axis-labels');
             const yAxis = document.getElementById('y-axis-labels');
             const board = document.getElementById('difficulty');
             const allContainers = document.querySelectorAll('.card-container');
             const totalCardsNeeded = columns * rows;
-            
-            xAxis.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
-            board.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
-            yAxis.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+            xAxis.style.gridTemplateColumns = `repeat(${columns}, var(--card-size))`;
+            board.style.gridTemplateColumns = `repeat(${columns}, var(--card-size))`;
+            yAxis.style.gridTemplateRows = `repeat(${rows}, var(--card-size))`;
 
             let xHtml = '';
             for (let i = 1; i <= columns; i++) xHtml += `<div class="axis-text">${i}</div>`;
             xAxis.innerHTML = xHtml;
-            
+
             let yHtml = '';
             const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             for (let i = 0; i < rows; i++) yHtml += `<div class="axis-text">${letters[i]}</div>`;
             yAxis.innerHTML = yHtml;
 
-            let activeContainers = [];
+            const activeContainers = [];
             allContainers.forEach((container, index) => {
                 const card = container.querySelector('.memory-card');
-                
                 card.classList.remove('flip', 'matched', 'hidden-card');
-                card.removeEventListener('click', flipCard); 
+                card.removeEventListener('click', flipCard);
                 card.addEventListener('click', flipCard);
-                
+
                 if (index < totalCardsNeeded) {
                     container.classList.remove('none');
                     activeContainers.push(container);
@@ -438,23 +664,27 @@
             });
 
             activeContainers.forEach(container => {
-                let randomPos = Math.floor(Math.random() * activeContainers.length);
+                const randomPos = Math.floor(Math.random() * activeContainers.length);
                 container.style.order = randomPos;
             });
 
             resetBoard();
+            requestAnimationFrame(fitBoardToScreen);
         }
 
-        document.getElementById('easy').addEventListener('click', () => setupGame(6, 2));      
-        document.getElementById('normal').addEventListener('click', () => setupGame(6, 3));    
-        document.getElementById('hard').addEventListener('click', () => setupGame(8, 3));      
-        document.getElementById('super_hard').addEventListener('click', () => setupGame(8, 4)); 
-        document.getElementById('expert').addEventListener('click', () => setupGame(10, 5)); 
+        // 主頁難度按鈕事件
+        document.getElementById('easy').addEventListener('click', () => enterGame(6, 2, 'Level 1'));
+        document.getElementById('normal').addEventListener('click', () => enterGame(6, 3, 'Level 2'));
+        document.getElementById('hard').addEventListener('click', () => enterGame(8, 3, 'Level 3'));
+        document.getElementById('super_hard').addEventListener('click', () => enterGame(8, 4, 'Level 4'));
+        document.getElementById('expert').addEventListener('click', () => enterGame(10, 5, 'Level 5'));
 
-        document.getElementById('reset').addEventListener('click', () => setupGame(currentCols, currentRows));
+        // 遊戲內按鈕事件
+        document.getElementById('back-home-btn').addEventListener('click', backToHome);
+        document.getElementById('reset').addEventListener('click', () => setupGame(currentCols, currentRows, currentLevelName));
 
         document.getElementById('look').addEventListener('click', () => {
-            if (lockBoard || gameEnded) return; // 🌟 遊戲結束時不允許使用看一看
+            if (lockBoard || gameEnded) return;
             const activeCards = document.querySelectorAll('.card-container:not(.none) .memory-card:not(.hidden-card)');
             const peekSpeed = parseInt(document.getElementById('look-speed').value, 10);
             activeCards.forEach(card => card.classList.add('flip'));
@@ -469,17 +699,26 @@
             }, peekSpeed);
         });
 
-        document.getElementById('fullscreen_btn').addEventListener('click', () => {
+        document.getElementById('fullscreen_btn').addEventListener('click', async () => {
             if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(err => {
+                try {
+                    await document.documentElement.requestFullscreen();
+                    if (screen.orientation && screen.orientation.lock) {
+                        screen.orientation.lock('landscape').catch(() => {});
+                    }
+                } catch (err) {
                     alert(`開啟全螢幕失敗: ${err.message}`);
-                });
+                }
             } else {
                 if (document.exitFullscreen) document.exitFullscreen();
             }
         });
 
-        window.addEventListener('load', () => setupGame(6, 2));
+        // 視窗縮放或手機旋轉時重新計算卡片大小
+        window.addEventListener('resize', fitBoardToScreen);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(fitBoardToScreen, 150);
+        });
     </script>
 </body>
 </html>
